@@ -89,7 +89,7 @@ Axios 的 `baseURL` 为 `/api/admin`，与 H5 的 `/api/h5` 请求实例、CSRF 
 | `src/layouts/AdminLayout.vue`  | 菜单、页头和退出                   |
 | `src/views`                    | 登录、工作台、管理员、角色及错误页 |
 
-`code` 使用整数，`0` 成功、非零失败、`-1` 系统异常，错误提示包含请求编号；不在 localStorage 保存密码、会话 ID 或权限快照
+`code` 使用整数，`0` 成功、非零失败、`-1` 系统异常，页面只展示业务或可理解的网络提示，请求编号保留在响应与错误对象中供内部排查；不在 localStorage 保存密码、会话 ID 或权限快照
 
 ## 检查命令
 
