@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
+import { ElConfigProvider } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 </script>
 
 <template>
-  <div v-if="!auth.ready" class="app-loading" role="status" aria-live="polite">
-    <span class="loading-ring" />
-    <p>正在准备管理工作空间…</p>
-  </div>
-  <RouterView v-else />
+  <ElConfigProvider :locale="zhCn">
+    <div v-if="!auth.ready" class="app-loading" role="status" aria-live="polite">
+      <span class="loading-ring" />
+      <p>正在准备管理工作空间…</p>
+    </div>
+    <RouterView v-else />
+  </ElConfigProvider>
 </template>
 
 <style scoped>

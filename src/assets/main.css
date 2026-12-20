@@ -42,6 +42,8 @@ input {
   background: #f4f6f5;
 }
 .sidebar {
+  display: flex;
+  flex-direction: column;
   position: fixed;
   inset: 0 auto 0 0;
   width: 226px;
@@ -112,11 +114,26 @@ input {
   opacity: 0.8;
 }
 .sidebar-bottom {
-  position: absolute;
-  bottom: 28px;
-  left: 30px;
+  flex-shrink: 0;
+  margin: 24px 12px 0;
   color: #91aaa0;
   font-size: 11px;
+}
+.sidebar > .brand,
+.sidebar > .nav-label {
+  flex-shrink: 0;
+}
+.sidebar nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #476458 transparent;
+}
+.sidebar-menu-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .status-dot {
   display: inline-block;

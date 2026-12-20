@@ -9,13 +9,19 @@ export interface MenuItem {
   children?: MenuItem[]
 }
 
-export const routePermissions: Record<string, { path: string; permission: string }> = {
+export const routePermissions: Record<
+  string,
+  { path: string; permission: string; superAdminOnly?: boolean }
+> = {
+  products: { path: '/products', permission: 'product:read' },
+  categories: { path: '/categories', permission: 'product:category' },
+  banners: { path: '/banners', permission: 'product:home' },
   workbench: { path: '/', permission: 'workbench:read' },
   accounts: { path: '/accounts', permission: 'admin:user:read' },
-  roles: { path: '/roles', permission: 'admin:role:read' },
-  permissions: { path: '/permissions', permission: 'admin:role:read' },
-  menus: { path: '/menus', permission: 'admin:role:read' },
-  audit: { path: '/audit', permission: 'admin:role:read' },
+  roles: { path: '/roles', permission: 'admin:role:read', superAdminOnly: true },
+  permissions: { path: '/permissions', permission: 'admin:role:read', superAdminOnly: true },
+  menus: { path: '/menus', permission: 'admin:role:read', superAdminOnly: true },
+  audit: { path: '/audit', permission: 'admin:role:read', superAdminOnly: true },
 }
 
 /**
@@ -31,14 +37,22 @@ export function hasPermission(permissions: readonly string[], code: string): boo
 export function filterMenuTree(
   menus: readonly MenuItem[],
   permissions: readonly string[],
+  superAdmin = false,
 ): MenuItem[] {
   return menus.flatMap((menu) => {
-    const children = filterMenuTree(menu.children ?? [], permissions)
-    if (children.length > 0) {
-      return [{ ...menu, routePath: '', children }]
+    if (menu.children?.length) {
+      const children = filterMenuTree(menu.children, permissions, superAdmin)
+      return children.length ? [{ ...menu, routePath: '', children }] : []
+    }
+    if (!menu.routePath) {
+      return []
     }
     const route = routePermissions[menu.routeName]
-    if (!route || !hasPermission(permissions, route.permission)) {
+    if (
+      !route ||
+      (route.superAdminOnly && !superAdmin) ||
+      !hasPermission(permissions, route.permission)
+    ) {
       return []
     }
     return [{ ...menu, routePath: route.path }]
@@ -50,4 +64,31 @@ export function filterMenuTree(
  */
 export function flattenMenus(menus: readonly MenuItem[]): MenuItem[] {
   return menus.flatMap((menu) => (menu.children?.length ? flattenMenus(menu.children) : [menu]))
+}
+
+/**
+ * 匹配菜单及其页面子路径，商品新增编辑页仍高亮商品管理
+ */
+export function isMenuActive(menu: MenuItem, currentPath: string): boolean {
+  if (menu.children?.length) {
+    return menu.children.some((child) => isMenuActive(child, currentPath))
+  }
+  return (
+    Boolean(menu.routePath) &&
+    (currentPath === menu.routePath ||
+      (menu.routePath !== '/' && currentPath.startsWith(`${menu.routePath}/`)))
+  )
+}
+
+/**
+ * 获取当前页面的菜单祖先，用于显示模块面包屑
+ */
+export function findMenuTrail(menus: readonly MenuItem[], currentPath: string): MenuItem[] {
+  for (const menu of menus) {
+    if (!isMenuActive(menu, currentPath)) {
+      continue
+    }
+    return [menu, ...findMenuTrail(menu.children ?? [], currentPath)]
+  }
+  return []
 }

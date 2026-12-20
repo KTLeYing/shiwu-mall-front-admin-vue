@@ -54,6 +54,7 @@ export interface AdminMenu {
   parentId: string
   name: string
   module: string
+  menuType: 'DIRECTORY' | 'PAGE'
   routeName: string
   routePath: string
   permissionCode: string
@@ -98,6 +99,7 @@ export interface AdminOptions {
   modules: EnumOption[]
   auditActions: EnumOption[]
   auditTargets: EnumOption[]
+  menuTypes: EnumOption[]
 }
 
 /**
@@ -255,6 +257,7 @@ export async function getMenus(): Promise<AdminMenu[]> {
           typeof item.parentId === 'string' &&
           typeof item.name === 'string' &&
           typeof item.module === 'string' &&
+          (item.menuType === 'DIRECTORY' || item.menuType === 'PAGE') &&
           typeof item.routeName === 'string' &&
           typeof item.routePath === 'string' &&
           typeof item.permissionCode === 'string' &&
@@ -284,6 +287,10 @@ export async function getAdminOptions(): Promise<AdminOptions> {
       ) &&
       Array.isArray(value.auditTargets) &&
       value.auditTargets.every(
+        (item) => object(item) && typeof item.code === 'string' && typeof item.desc === 'string',
+      ) &&
+      Array.isArray(value.menuTypes) &&
+      value.menuTypes.every(
         (item) => object(item) && typeof item.code === 'string' && typeof item.desc === 'string',
       ),
     response.status,
@@ -355,6 +362,7 @@ export async function saveMenu(payload: {
   parentId: string
   name: string
   module: string
+  menuType: 'DIRECTORY' | 'PAGE'
   routeName: string
   routePath: string
   permissionCode: string
@@ -393,6 +401,10 @@ export const roleNames: Record<string, string> = {
   SUPER_ADMIN: '超级管理员',
 }
 export const permissionNames: Record<string, string> = {
+  'product:read': '查看商品',
+  'product:write': '维护商品',
+  'product:category': '管理商品分类',
+  'product:home': '管理首页运营',
   'workbench:read': '查看工作台',
   'admin:user:read': '查询管理员',
   'admin:user:status': '启停管理员',

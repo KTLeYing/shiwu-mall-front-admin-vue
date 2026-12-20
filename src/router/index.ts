@@ -10,6 +10,36 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         {
+          path: 'products',
+          name: 'products',
+          component: () => import('@/views/ProductsView.vue'),
+          meta: { title: '商品管理', permission: 'product:read' },
+        },
+        {
+          path: 'products/new',
+          name: 'product-create',
+          component: () => import('@/views/ProductEditView.vue'),
+          meta: { title: '新增商品', permission: 'product:write' },
+        },
+        {
+          path: 'products/:id/edit',
+          name: 'product-edit',
+          component: () => import('@/views/ProductEditView.vue'),
+          meta: { title: '编辑商品', permission: 'product:write' },
+        },
+        {
+          path: 'categories',
+          name: 'categories',
+          component: () => import('@/views/CategoriesView.vue'),
+          meta: { title: '商品分类', permission: 'product:category' },
+        },
+        {
+          path: 'banners',
+          name: 'banners',
+          component: () => import('@/views/BannersView.vue'),
+          meta: { title: '首页运营', permission: 'product:home' },
+        },
+        {
           path: '',
           name: 'workbench',
           component: () => import('@/views/WorkbenchView.vue'),

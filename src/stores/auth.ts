@@ -15,7 +15,13 @@ export const useAuthStore = defineStore('admin-auth', () => {
   const restoreError = ref('')
   const authenticated = computed(() => user.value !== null)
   const permissions = computed(() => user.value?.permissionCodes ?? [])
-  const visibleMenus = computed(() => filterMenuTree(menus.value, permissions.value))
+  const visibleMenus = computed(() =>
+    filterMenuTree(
+      menus.value,
+      permissions.value,
+      user.value?.roleCodes.includes('SUPER_ADMIN') ?? false,
+    ),
+  )
   let pending: Promise<void> | null = null
   let revision = 0
 
@@ -99,6 +105,17 @@ export const useAuthStore = defineStore('admin-auth', () => {
     clear()
   }
 
+  /**
+   * 菜单保存后刷新导航，并避免旧响应覆盖切换后的身份
+   */
+  async function refreshMenus() {
+    const startedRevision = revision
+    const menuItems = await getMenus()
+    if (startedRevision === revision && user.value) {
+      menus.value = menuItems
+    }
+  }
+
   return {
     user,
     menus,
@@ -111,5 +128,6 @@ export const useAuthStore = defineStore('admin-auth', () => {
     restore,
     login,
     logout,
+    refreshMenus,
   }
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -27,6 +27,7 @@ import {
 } from '@/api/management'
 import { useAuthStore } from '@/stores/auth'
 import { getRequestErrorMessage } from '@/utils/request'
+import { availableParentMenus, buildMenuTree } from '@/utils/menu-tree'
 
 const auth = useAuthStore()
 const menus = ref<AdminMenu[]>([])
@@ -43,29 +44,29 @@ const form = reactive({
   parentId: '0',
   name: '',
   module: 'ADMIN',
+  menuType: 'PAGE' as 'DIRECTORY' | 'PAGE',
   routeName: '',
   routePath: '/',
   permissionCode: '',
   sortOrder: 0,
   status: 1,
 })
+const menuTree = computed(() => buildMenuTree(menus.value))
+const parentMenus = computed(() => availableParentMenus(menus.value, form.id))
+const directory = computed(() => form.menuType === 'DIRECTORY')
 
 /**
- * 将表格行转换为菜单模型
- */
-function asMenu(value: unknown): AdminMenu {
-  return value as AdminMenu
-}
-
-/**
- * 将模块编码转换为中文描述
+ * 使用后端枚举名称展示业务模块与菜单类型
  */
 function moduleDescription(code: string) {
   return options.value?.modules.find((item) => item.code === code)?.desc ?? code
 }
+function typeDescription(code: string) {
+  return options.value?.menuTypes.find((item) => item.code === code)?.desc ?? code
+}
 
 /**
- * 查询菜单和权限编目
+ * 查询完整菜单及权限下拉项，保留失败后的重试入口
  */
 async function load() {
   busy.value = true
@@ -77,50 +78,73 @@ async function load() {
       getAdminOptions(),
     ])
   } catch (error: unknown) {
-    ElMessage.error(getRequestErrorMessage(error))
+    errorMessage.value = getRequestErrorMessage(error)
+    ElMessage.error(errorMessage.value)
   } finally {
     busy.value = false
   }
 }
 
 /**
- * 打开菜单编辑窗口
+ * 打开目录或页面编辑，新增子菜单时预设父目录与模块
  */
-function openEditor(menu?: AdminMenu) {
+function openEditor(menu?: AdminMenu, parent?: AdminMenu) {
   editing.value = menu ?? null
-  form.id = menu?.id ?? ''
-  form.parentId = menu?.parentId ?? '0'
-  form.name = menu?.name ?? ''
-  form.module = menu?.module ?? 'ADMIN'
-  form.routeName = menu?.routeName ?? ''
-  form.routePath = menu?.routePath ?? '/'
-  form.permissionCode = menu?.permissionCode ?? ''
-  form.sortOrder = menu?.sortOrder ?? menus.value.length + 1
-  form.status = menu?.status ?? 1
+  Object.assign(form, {
+    id: menu?.id ?? '',
+    parentId: menu?.parentId || parent?.id || '0',
+    name: menu?.name ?? '',
+    module: menu?.module ?? parent?.module ?? 'ADMIN',
+    menuType: menu?.menuType ?? 'PAGE',
+    routeName: menu?.routeName ?? '',
+    routePath: menu?.routePath ?? '/',
+    permissionCode: menu?.permissionCode ?? '',
+    sortOrder: menu?.sortOrder ?? 10,
+    status: menu?.status ?? 1,
+  })
   submitted.value = false
   dialogVisible.value = true
 }
 
 /**
- * 保存菜单定义
+ * 切换目录时清空页面路由和独立权限，目录可见性由子菜单决定
+ */
+function changeMenuType() {
+  if (directory.value) {
+    form.routePath = ''
+    form.permissionCode = ''
+  } else if (!form.routePath) {
+    form.routePath = '/'
+  }
+}
+
+/**
+ * 保存菜单并刷新当前侧边栏，避免需要重新登录才看到层级变化
  */
 async function submit() {
   submitted.value = true
-  if (saving.value || !form.name.trim() || !form.routeName.trim() || !form.routePath.trim()) {
+  if (
+    saving.value ||
+    !form.name.trim() ||
+    !form.module ||
+    !form.routeName.trim() ||
+    (!directory.value && !form.routePath.trim())
+  ) {
     return
   }
   saving.value = true
   try {
     await saveMenu({
       ...form,
+      id: form.id || undefined,
       name: form.name.trim(),
-      module: form.module,
       routeName: form.routeName.trim(),
-      routePath: form.routePath.trim(),
+      routePath: directory.value ? '' : form.routePath.trim(),
+      permissionCode: directory.value ? '' : form.permissionCode || '',
     })
     ElMessage.success('菜单保存成功')
     dialogVisible.value = false
-    await load()
+    await Promise.all([load(), auth.refreshMenus()])
   } catch (error: unknown) {
     ElMessage.error(getRequestErrorMessage(error))
   } finally {
@@ -137,7 +161,7 @@ onMounted(load)
       <div>
         <span class="section-eyebrow">MENU CATALOG</span>
         <h1>菜单管理</h1>
-        <p class="muted">维护后台导航名称、路由和所需权限</p>
+        <p class="muted">按功能模块组织目录和页面，目录随可见子菜单自动显示</p>
       </div>
       <div class="heading-actions">
         <ElButton :loading="busy" @click="load">刷新</ElButton
@@ -151,74 +175,170 @@ onMounted(load)
     </div>
     <ElAlert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" show-icon />
     <article class="surface table-surface">
-      <ElTable v-loading="busy" :data="menus" row-key="id" empty-text="暂无菜单"
-        ><ElTableColumn prop="name" label="菜单名称" min-width="130" /><ElTableColumn label="模块" width="110"
-          ><template #default="{ row }">{{ moduleDescription(row.module) }}</template></ElTableColumn
-        ><ElTableColumn
-          prop="routeName"
-          label="路由名称"
-          min-width="150"
-        /><ElTableColumn prop="routePath" label="路由路径" min-width="160" /><ElTableColumn
-          prop="permissionCode"
-          label="所需权限"
-          min-width="180"
-        /><ElTableColumn label="状态" width="90"
+      <ElTable
+        v-loading="busy"
+        :data="menuTree"
+        row-key="id"
+        default-expand-all
+        empty-text="暂无菜单"
+      >
+        <ElTableColumn prop="name" label="菜单名称" min-width="200" />
+        <ElTableColumn label="类型" width="90"
+          ><template #default="{ row }"
+            ><ElTag :type="row.menuType === 'DIRECTORY' ? 'info' : 'success'">{{
+              typeDescription(row.menuType)
+            }}</ElTag></template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="模块" width="110"
+          ><template #default="{ row }">{{
+            moduleDescription(row.module)
+          }}</template></ElTableColumn
+        >
+        <ElTableColumn prop="routeName" label="路由名称 / 目录标识" min-width="160" />
+        <ElTableColumn label="路由路径" min-width="160"
+          ><template #default="{ row }">{{ row.routePath || '—' }}</template></ElTableColumn
+        >
+        <ElTableColumn label="所需权限" min-width="180"
+          ><template #default="{ row }">{{
+            row.menuType === 'DIRECTORY' ? '跟随子菜单' : row.permissionCode || '未设置'
+          }}</template></ElTableColumn
+        >
+        <ElTableColumn prop="sortOrder" label="排序值" width="90" />
+        <ElTableColumn label="状态" width="90"
           ><template #default="{ row }"
             ><ElTag :type="row.status === 1 ? 'success' : 'info'">{{
               row.status === 1 ? '启用' : '禁用'
             }}</ElTag></template
           ></ElTableColumn
-        ><ElTableColumn v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')" label="操作" width="90"
+        >
+        <ElTableColumn
+          v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')"
+          label="操作"
+          width="165"
+          fixed="right"
           ><template #default="{ row }"
-            ><ElButton link type="primary" @click="openEditor(asMenu(row))"
+            ><ElButton link type="primary" :disabled="saving" @click="openEditor(row as AdminMenu)"
               >编辑</ElButton
+            ><ElButton
+              v-if="row.menuType === 'DIRECTORY'"
+              link
+              type="primary"
+              :disabled="saving"
+              @click="openEditor(undefined, row as AdminMenu)"
+              >新增子菜单</ElButton
             ></template
           ></ElTableColumn
-        ></ElTable
-      >
+        >
+      </ElTable>
     </article>
-    <ElDialog v-model="dialogVisible" :title="editing ? '编辑菜单' : '新增菜单'" width="560px"
-      ><ElForm label-width="95px"
-          ><ElFormItem label="父菜单" required
-          ><ElSelect v-model="form.parentId" style="width: 100%"
-            ><ElOption value="0" label="根菜单" /><ElOption
-              v-for="menu in menus.filter((item) => item.id !== form.id)"
+    <ElDialog
+      v-model="dialogVisible"
+      :title="editing ? '编辑菜单' : '新增菜单'"
+      width="580px"
+      :close-on-click-modal="false"
+      :show-close="!saving"
+      :close-on-press-escape="!saving"
+    >
+      <ElForm label-width="110px" :disabled="saving" @submit.prevent="submit">
+        <ElFormItem label="菜单类型" required
+          ><ElSelect v-model="form.menuType" @change="changeMenuType"
+            ><ElOption
+              v-for="item in options?.menuTypes ?? []"
+              :key="item.code"
+              :label="item.desc"
+              :value="item.code" /></ElSelect
+          ><ElTooltip
+            content="目录只负责展开分组；页面对应实际路由，父级只能选择目录"
+            placement="top"
+            ><span class="help-mark" aria-label="菜单类型说明">?</span></ElTooltip
+          ></ElFormItem
+        >
+        <ElFormItem label="父目录" required
+          ><ElSelect v-model="form.parentId" filterable
+            ><ElOption value="0" label="顶级菜单" /><ElOption
+              v-for="menu in parentMenus"
               :key="menu.id"
               :value="menu.id"
-              :label="menu.name" /></ElSelect></ElFormItem
-          ><ElFormItem label="菜单名称" required :error="submitted && !form.name.trim() ? '菜单名称不能为空' : ''"><ElInput v-model="form.name" /></ElFormItem
-        ><ElFormItem label="所属模块" required :error="submitted && !form.module.trim() ? '所属模块不能为空' : ''"
-          ><ElSelect v-model="form.module" style="width: 100%" placeholder="请选择业务模块">
-            <ElOption
+              :label="menu.name" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem
+          label="菜单名称"
+          required
+          :error="submitted && !form.name.trim() ? '菜单名称不能为空' : ''"
+          ><ElInput v-model="form.name" maxlength="64"
+        /></ElFormItem>
+        <ElFormItem
+          label="所属模块"
+          required
+          :error="submitted && !form.module ? '所属模块不能为空' : ''"
+          ><ElSelect v-model="form.module"
+            ><ElOption
               v-for="item in options?.modules ?? []"
               :key="item.code"
               :value="item.code"
-              :label="item.desc + '（' + item.code + '）'"
-            />
-          </ElSelect>
-          <ElTooltip content="菜单模块用于归类导航，编码由后端枚举统一维护" placement="top">
-            <span class="help-mark" aria-label="模块说明">?</span>
-          </ElTooltip>
-        </ElFormItem
-        ><ElFormItem label="路由名称" required :error="submitted && !form.routeName.trim() ? '路由名称不能为空' : ''"><ElInput v-model="form.routeName" /></ElFormItem
-        ><ElFormItem label="路由路径" required :error="submitted && !form.routePath.trim() ? '路由路径不能为空' : ''"><ElInput v-model="form.routePath" /></ElFormItem
-        ><ElFormItem label="所需权限"
-          ><ElSelect v-model="form.permissionCode" clearable style="width: 100%"
+              :label="item.desc" /></ElSelect
+          ><ElTooltip content="模块编码由后端枚举维护，目录层级通过父目录设置" placement="top"
+            ><span class="help-mark" aria-label="模块说明">?</span></ElTooltip
+          ></ElFormItem
+        >
+        <ElFormItem
+          :label="directory ? '目录标识' : '路由名称'"
+          required
+          :error="submitted && !form.routeName.trim() ? '请填写唯一标识' : ''"
+          ><ElInput
+            v-model="form.routeName"
+            maxlength="64"
+            :placeholder="
+              directory ? '例如 content-group，不对应页面路由' : '填写已在前端登记的路由名称'
+            "
+        /></ElFormItem>
+        <ElFormItem
+          v-if="!directory"
+          label="路由路径"
+          required
+          :error="submitted && !form.routePath.trim() ? '路由路径不能为空' : ''"
+          ><ElInput v-model="form.routePath" maxlength="256" placeholder="例如 /products"
+        /></ElFormItem>
+        <ElFormItem v-if="!directory" label="所需权限"
+          ><ElSelect v-model="form.permissionCode" clearable filterable
             ><ElOption
               v-for="permission in permissions"
               :key="permission.id"
               :value="permission.code"
-              :label="`${permission.name}（${permission.code}）`" /></ElSelect></ElFormItem
-        ><ElFormItem label="排序值"><ElInputNumber v-model="form.sortOrder" :min="0" /></ElFormItem
-        ><ElFormItem label="状态"
-          ><ElSelect v-model="form.status" style="width: 100%"
-            ><ElOption :value="1" label="启用" /><ElOption
-              :value="0"
-              label="禁用" /></ElSelect></ElFormItem></ElForm
+              :label="`${permission.name}（${permission.code}）`" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem label="排序值"
+          ><ElInputNumber v-model="form.sortOrder" :min="0" :precision="0" /><ElTooltip
+            content="数值越小越靠前，排序在同一父目录下生效"
+            placement="top"
+            ><span class="help-mark" aria-label="菜单排序说明">?</span></ElTooltip
+          ></ElFormItem
+        >
+        <ElFormItem label="状态"
+          ><ElSelect v-model="form.status"
+            ><ElOption :value="1" label="启用" /><ElOption :value="0" label="禁用" /></ElSelect
+          ><ElTooltip content="禁用父目录后，该目录下所有子菜单会一起隐藏" placement="top"
+            ><span class="help-mark" aria-label="菜单状态说明">?</span></ElTooltip
+          ></ElFormItem
+        > </ElForm
       ><template #footer
-        ><ElButton @click="dialogVisible = false">取消</ElButton
+        ><ElButton :disabled="saving" @click="dialogVisible = false">取消</ElButton
         ><ElButton type="primary" :loading="saving" @click="submit">保存</ElButton></template
-      ></ElDialog
-    >
+      >
+    </ElDialog>
   </section>
 </template>
+
+<style scoped>
+:deep(.el-form-item__content) {
+  flex-wrap: nowrap;
+}
+:deep(.el-form-item__content > .el-select) {
+  flex: 1;
+  min-width: 0;
+}
+.help-mark {
+  flex-shrink: 0;
+}
+</style>
