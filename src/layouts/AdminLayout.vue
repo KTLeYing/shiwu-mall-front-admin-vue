@@ -11,7 +11,30 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const signingOut = ref(false)
-const navigation = computed(() => flattenMenus(auth.visibleMenus))
+const navigation = computed(() => {
+  const superAdminOnlyPaths = ['/roles', '/permissions', '/menus', '/audit']
+  const items = flattenMenus(auth.visibleMenus).filter(
+    (item) =>
+      auth.user?.roleCodes.includes('SUPER_ADMIN') || !superAdminOnlyPaths.includes(item.routePath),
+  )
+  if (auth.user?.roleCodes.includes('SUPER_ADMIN')) {
+    for (const item of [
+      {
+        id: 'local-permissions',
+        name: '权限编目',
+        routeName: 'permissions',
+        routePath: '/permissions',
+      },
+      { id: 'local-menus', name: '菜单管理', routeName: 'menus', routePath: '/menus' },
+      { id: 'local-audit', name: '操作审计', routeName: 'audit', routePath: '/audit' },
+    ]) {
+      if (!items.some((existing) => existing.routePath === item.routePath)) {
+        items.push(item)
+      }
+    }
+  }
+  return items
+})
 
 /**
  * 注销当前后台会话

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ElAlert, ElButton, ElSkeleton, ElTag } from 'element-plus'
+import { ElAlert, ElButton, ElMessage, ElSkeleton, ElTag } from 'element-plus'
 import { getSummary, permissionNames, type WorkbenchSummary } from '@/api/management'
 import { useAuthStore } from '@/stores/auth'
 import { getRequestErrorMessage } from '@/utils/request'
@@ -23,7 +23,7 @@ async function load() {
   try {
     data.value = await getSummary()
   } catch (error: unknown) {
-    errorMessage.value = getRequestErrorMessage(error)
+    ElMessage.error(getRequestErrorMessage(error))
   } finally {
     busy.value = false
   }

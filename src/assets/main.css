@@ -252,6 +252,26 @@ input {
   gap: 12px;
   margin-top: 26px;
 }
+.heading-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.permission-groups {
+  display: grid;
+  gap: 18px;
+}
+.permission-group {
+  display: grid;
+  grid-template-columns: 120px repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0eb;
+}
+.permission-group strong {
+  color: #315b43;
+}
 .table-surface {
   margin-top: 22px;
 }
@@ -260,6 +280,39 @@ input {
   justify-content: flex-end;
   margin-top: 24px;
   overflow: auto;
+}
+.audit-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+.audit-toolbar .el-input {
+  max-width: 220px;
+}
+.audit-toolbar .el-select {
+  max-width: 220px;
+}
+.help-mark {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  border: 1px solid #9bb3a2;
+  border-radius: 50%;
+  color: #557763;
+  cursor: help;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.audit-request-data {
+  max-height: 260px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 .error-page {
   padding: 70px 20px;

@@ -13,6 +13,9 @@ export const routePermissions: Record<string, { path: string; permission: string
   workbench: { path: '/', permission: 'workbench:read' },
   accounts: { path: '/accounts', permission: 'admin:user:read' },
   roles: { path: '/roles', permission: 'admin:role:read' },
+  permissions: { path: '/permissions', permission: 'admin:role:read' },
+  menus: { path: '/menus', permission: 'admin:role:read' },
+  audit: { path: '/audit', permission: 'admin:role:read' },
 }
 
 /**

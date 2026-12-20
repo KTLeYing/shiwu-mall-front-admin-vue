@@ -7,6 +7,7 @@ import {
   ElForm,
   ElFormItem,
   ElInput,
+  ElMessage,
   type FormInstance,
   type FormRules,
 } from 'element-plus'
@@ -49,9 +50,15 @@ async function submit() {
     }
     await auth.login(form.username, form.password)
     form.password = ''
-    await router.replace(resolveReturnPath(route.query.redirect, ['/', '/accounts', '/roles'], '/'))
+    await router.replace(
+      resolveReturnPath(
+        route.query.redirect,
+        ['/', '/accounts', '/roles', '/permissions', '/menus', '/audit'],
+        '/',
+      ),
+    )
   } catch (error: unknown) {
-    errorMessage.value = getRequestErrorMessage(error)
+    ElMessage.error(getRequestErrorMessage(error))
   } finally {
     busy.value = false
   }
@@ -88,13 +95,13 @@ async function submit() {
           label-position="top"
           size="large"
           @submit.prevent="submit"
-          ><ElFormItem label="管理员用户名" prop="username"
+          ><ElFormItem label="管理员用户名" prop="username" required
             ><ElInput
               v-model="form.username"
               placeholder="请输入管理员用户名"
               autocomplete="username"
               :maxlength="32" /></ElFormItem
-          ><ElFormItem label="密码" prop="password"
+          ><ElFormItem label="密码" prop="password" required
             ><ElInput
               v-model="form.password"
               type="password"

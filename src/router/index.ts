@@ -25,7 +25,25 @@ const router = createRouter({
           path: 'roles',
           name: 'roles',
           component: () => import('@/views/RolesView.vue'),
-          meta: { title: '角色与权限', permission: 'admin:role:read' },
+          meta: { title: '角色与权限', permission: 'admin:role:read', superAdminOnly: true },
+        },
+        {
+          path: 'permissions',
+          name: 'permissions',
+          component: () => import('@/views/PermissionsView.vue'),
+          meta: { title: '权限编目', permission: 'admin:role:read', superAdminOnly: true },
+        },
+        {
+          path: 'menus',
+          name: 'menus',
+          component: () => import('@/views/MenusView.vue'),
+          meta: { title: '菜单管理', permission: 'admin:role:read', superAdminOnly: true },
+        },
+        {
+          path: 'audit',
+          name: 'audit',
+          component: () => import('@/views/AuditView.vue'),
+          meta: { title: '操作审计', superAdminOnly: true },
         },
         {
           path: '403',
@@ -54,6 +72,9 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.requiresAuth && !auth.authenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.superAdminOnly && !auth.user?.roleCodes.includes('SUPER_ADMIN')) {
+    return { name: 'forbidden' }
   }
   if (typeof to.meta.permission === 'string' && !auth.can(to.meta.permission)) {
     return { name: 'forbidden' }

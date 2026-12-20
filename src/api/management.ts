@@ -31,7 +31,83 @@ export interface AdminRole {
   code: string
   name: string
   status: number
+  sortOrder: number
   permissionCodes: string[]
+}
+
+/**
+ * 定义权限编目
+ */
+export interface AdminPermission {
+  id: string
+  code: string
+  name: string
+  module: string
+  description: string
+}
+
+/**
+ * 定义菜单管理数据
+ */
+export interface AdminMenu {
+  id: string
+  parentId: string
+  name: string
+  module: string
+  routeName: string
+  routePath: string
+  permissionCode: string
+  sortOrder: number
+  status: number
+}
+
+/**
+ * 定义后台审计日志
+ */
+export interface AdminAuditLog {
+  id: string
+  operatorId: string
+  operatorUsername: string
+  operatorRoleCodes: string
+  module: string
+  action: string
+  targetType: string
+  targetId: string
+  operationSummary: string
+  requestData: string
+  resultCode: number
+  resultMessage: string
+  requestId: string
+  uri: string
+  clientIp: string
+  createTime: string
+}
+
+/**
+ * 定义后台枚举下拉项
+ */
+export interface EnumOption {
+  code: string
+  desc: string
+}
+
+/**
+ * 定义后台公共枚举选项
+ */
+export interface AdminOptions {
+  modules: EnumOption[]
+  auditActions: EnumOption[]
+  auditTargets: EnumOption[]
+}
+
+/**
+ * 定义审计日志分页结构
+ */
+export interface AuditLogPage {
+  records: AdminAuditLog[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 /**
@@ -100,6 +176,24 @@ export async function changeAccountStatus(userId: string, status: number) {
 }
 
 /**
+ * 创建后台管理员账号，仅超级管理员可用
+ */
+export async function createAdminAccount(payload: {
+  username: string
+  password: string
+  displayName: string
+}) {
+  await request.post('/account/create', payload)
+}
+
+/**
+ * 覆盖后台管理员角色授权，仅超级管理员可用
+ */
+export async function assignAdminRoles(userId: string, roleIds: string[]) {
+  await request.post('/account/roles', { userId, roleIds })
+}
+
+/**
  * 获取只读角色权限列表
  */
 export async function getRoles(): Promise<AdminRole[]> {
@@ -115,10 +209,166 @@ export async function getRoles(): Promise<AdminRole[]> {
           typeof role.code === 'string' &&
           typeof role.name === 'string' &&
           (role.status === 0 || role.status === 1) &&
+          typeof role.sortOrder === 'number' &&
+          Number.isInteger(role.sortOrder) &&
           isStringList(role.permissionCodes),
       ),
     response.status,
   ).data
+}
+
+/**
+ * 查询权限编目
+ */
+export async function getPermissions(): Promise<AdminPermission[]> {
+  const response = await request.get<unknown>('/permission/list')
+  return parseApiResponse(
+    response.data,
+    (value): value is AdminPermission[] =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          object(item) &&
+          typeof item.id === 'string' &&
+          typeof item.code === 'string' &&
+          typeof item.name === 'string' &&
+          typeof item.module === 'string' &&
+          typeof item.description === 'string',
+      ),
+    response.status,
+  ).data
+}
+
+/**
+ * 查询完整菜单编目
+ */
+export async function getMenus(): Promise<AdminMenu[]> {
+  const response = await request.get<unknown>('/menu/list')
+  return parseApiResponse(
+    response.data,
+    (value): value is AdminMenu[] =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          object(item) &&
+          typeof item.id === 'string' &&
+          typeof item.parentId === 'string' &&
+          typeof item.name === 'string' &&
+          typeof item.module === 'string' &&
+          typeof item.routeName === 'string' &&
+          typeof item.routePath === 'string' &&
+          typeof item.permissionCode === 'string' &&
+          typeof item.sortOrder === 'number' &&
+          (item.status === 0 || item.status === 1),
+      ),
+    response.status,
+  ).data
+}
+
+/**
+ * 查询后端维护的模块和审计动作枚举
+ */
+export async function getAdminOptions(): Promise<AdminOptions> {
+  const response = await request.get<unknown>('/permission/list', { params: { options: true } })
+  return parseApiResponse(
+    response.data,
+    (value): value is AdminOptions =>
+      object(value) &&
+      Array.isArray(value.modules) &&
+      value.modules.every(
+        (item) => object(item) && typeof item.code === 'string' && typeof item.desc === 'string',
+      ) &&
+      Array.isArray(value.auditActions) &&
+      value.auditActions.every(
+        (item) => object(item) && typeof item.code === 'string' && typeof item.desc === 'string',
+      ) &&
+      Array.isArray(value.auditTargets) &&
+      value.auditTargets.every(
+        (item) => object(item) && typeof item.code === 'string' && typeof item.desc === 'string',
+      ),
+    response.status,
+  ).data
+}
+
+/**
+ * 查询后台操作审计日志
+ */
+export async function getAuditLogs(
+  page = 1,
+  pageSize = 20,
+  filters: { module?: string; actions?: string[]; operatorUsername?: string } = {},
+) {
+  const response = await request.get<unknown>('/audit/page', {
+    params: { page, pageSize, ...filters },
+    paramsSerializer: { indexes: null },
+  })
+  return parseApiResponse(
+    response.data,
+    (value): value is AuditLogPage =>
+      object(value) &&
+      Array.isArray(value.records) &&
+      typeof value.total === 'number' &&
+      typeof value.page === 'number' &&
+      typeof value.pageSize === 'number',
+    response.status,
+  ).data
+}
+
+/**
+ * 保存角色基本信息
+ */
+export async function saveRole(payload: {
+  id?: string
+  code: string
+  name: string
+  status: number
+  sortOrder: number
+}) {
+  await request.post('/role/save', payload)
+}
+
+/**
+ * 覆盖角色权限
+ */
+export async function saveRolePermissions(roleId: string, permissionIds: string[]) {
+  await request.post('/role/permissions', { roleId, permissionIds })
+}
+
+/**
+ * 保存权限编目
+ */
+export async function savePermission(payload: {
+  id?: string
+  code: string
+  name: string
+  module: string
+  description: string
+}) {
+  await request.post('/permission/save', payload)
+}
+
+/**
+ * 保存菜单编目
+ */
+export async function saveMenu(payload: {
+  id?: string
+  parentId: string
+  name: string
+  module: string
+  routeName: string
+  routePath: string
+  permissionCode: string
+  sortOrder: number
+  status: number
+}) {
+  await request.post('/menu/save', payload)
+}
+
+/**
+ * 修改角色或菜单启用状态
+ */
+export async function changeResourceStatus(path: 'role' | 'menu', id: string, status: number) {
+  await request.post(`/${path}/change-status`, { id, status })
 }
 
 /**
