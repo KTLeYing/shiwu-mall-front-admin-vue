@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -212,6 +213,18 @@ onMounted(load)
             }}</ElTag></template
           ></ElTableColumn
         >
+        <ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
         <ElTableColumn
           v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')"
           label="操作"

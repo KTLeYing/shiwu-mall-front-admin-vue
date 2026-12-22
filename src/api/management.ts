@@ -1,11 +1,12 @@
 import { request } from '@/utils/request'
 import { parseApiResponse } from '@/utils/api-response'
 import { isStringList } from './auth'
+import type { RecordTimestamps } from '@/types/common'
 
 /**
  * 定义管理员列表项
  */
-export interface AdminAccount {
+export interface AdminAccount extends RecordTimestamps {
   id: string
   username: string
   displayName: string
@@ -26,7 +27,7 @@ export interface AccountPage {
 /**
  * 定义只读角色权限信息
  */
-export interface AdminRole {
+export interface AdminRole extends RecordTimestamps {
   id: string
   code: string
   name: string
@@ -38,7 +39,7 @@ export interface AdminRole {
 /**
  * 定义权限编目
  */
-export interface AdminPermission {
+export interface AdminPermission extends RecordTimestamps {
   id: string
   code: string
   name: string
@@ -49,7 +50,7 @@ export interface AdminPermission {
 /**
  * 定义菜单管理数据
  */
-export interface AdminMenu {
+export interface AdminMenu extends RecordTimestamps {
   id: string
   parentId: string
   name: string
@@ -65,7 +66,7 @@ export interface AdminMenu {
 /**
  * 定义后台审计日志
  */
-export interface AdminAuditLog {
+export interface AdminAuditLog extends RecordTimestamps {
   id: string
   operatorId: string
   operatorUsername: string

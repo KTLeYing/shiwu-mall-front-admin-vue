@@ -90,7 +90,9 @@ export async function getBanners(): Promise<Banner[]> {
 /**
  * 保存分类基础信息
  */
-export async function saveCategory(input: Omit<Category, 'id'> & { id?: string }) {
+export async function saveCategory(
+  input: Omit<Category, 'id' | 'createTime' | 'updateTime'> & { id?: string },
+) {
   await request.post('/product/category/save', input)
 }
 

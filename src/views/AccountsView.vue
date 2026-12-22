@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -222,6 +223,18 @@ onMounted(load)
             }}</ElTag></template
           ></ElTableColumn
         ><ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
           v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')"
           label="操作"
           width="190"
@@ -260,15 +273,24 @@ onMounted(load)
 
     <ElDialog v-model="createDialogVisible" title="新增后台用户" width="480px">
       <ElForm label-width="92px">
-        <ElFormItem label="用户名" required :error="submittedCreate && !createForm.username.trim() ? '用户名不能为空' : ''"
+        <ElFormItem
+          label="用户名"
+          required
+          :error="submittedCreate && !createForm.username.trim() ? '用户名不能为空' : ''"
           ><ElInput
             v-model="createForm.username"
             placeholder="4至32位字母、数字、点、下划线或连字符"
         /></ElFormItem>
-        <ElFormItem label="初始密码" required :error="submittedCreate && !createForm.password ? '初始密码不能为空' : ''"
+        <ElFormItem
+          label="初始密码"
+          required
+          :error="submittedCreate && !createForm.password ? '初始密码不能为空' : ''"
           ><ElInput v-model="createForm.password" type="password" show-password
         /></ElFormItem>
-        <ElFormItem label="展示名称" required :error="submittedCreate && !createForm.displayName.trim() ? '展示名称不能为空' : ''"
+        <ElFormItem
+          label="展示名称"
+          required
+          :error="submittedCreate && !createForm.displayName.trim() ? '展示名称不能为空' : ''"
           ><ElInput v-model="createForm.displayName" />
           <ElTooltip content="展示名称用于后台列表和操作审计识别" placement="top">
             <span class="help-mark" aria-label="展示名称说明">?</span>

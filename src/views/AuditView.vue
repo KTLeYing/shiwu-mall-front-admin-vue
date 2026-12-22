@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime, formatTableTime } from '@/utils/date-time'
 import { onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -164,7 +165,12 @@ onMounted(async () => {
           :label="item.desc + '（' + item.code + '）'"
         />
       </ElSelect>
-      <ElInput v-model="filters.operatorUsername" placeholder="操作人用户名" clearable style="width: 180px" />
+      <ElInput
+        v-model="filters.operatorUsername"
+        placeholder="操作人用户名"
+        clearable
+        style="width: 180px"
+      />
       <ElTooltip content="按模块、动作或操作人筛选审计记录" placement="top">
         <span class="help-mark" aria-label="筛选说明">?</span>
       </ElTooltip>
@@ -173,18 +179,22 @@ onMounted(async () => {
     </article>
     <article class="surface table-surface">
       <ElTable v-loading="busy" :data="data?.records ?? []" row-key="id" empty-text="暂无审计记录">
-        <ElTableColumn prop="createTime" label="时间" width="170" />
         <ElTableColumn prop="operatorUsername" label="操作人" width="130" />
         <ElTableColumn label="模块" width="100"
-          ><template #default="{ row }">{{ moduleDescription(row.module) }}</template></ElTableColumn
+          ><template #default="{ row }">{{
+            moduleDescription(row.module)
+          }}</template></ElTableColumn
         >
         <ElTableColumn label="动作" width="170"
-          ><template #default="{ row }">{{ actionDescription(row.action) }}</template></ElTableColumn
+          ><template #default="{ row }">{{
+            actionDescription(row.action)
+          }}</template></ElTableColumn
         >
         <ElTableColumn prop="uri" label="请求路径" min-width="220" show-overflow-tooltip />
         <ElTableColumn label="目标" min-width="170"
           ><template #default="{ row }"
-            >{{ targetDescription(row.targetType) }}<span v-if="row.targetId"> / {{ row.targetId }}</span></template
+            >{{ targetDescription(row.targetType)
+            }}<span v-if="row.targetId"> / {{ row.targetId }}</span></template
           ></ElTableColumn
         >
         <ElTableColumn prop="operationSummary" label="摘要" min-width="180" />
@@ -195,7 +205,19 @@ onMounted(async () => {
             }}</ElTag></template
           ></ElTableColumn
         >
-        <ElTableColumn label="详情" width="80"
+        <ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn label="详情" width="80" fixed="right"
           ><template #default="{ row }"
             ><ElButton link type="primary" @click="openDetail(asAuditLog(row))"
               >查看</ElButton
@@ -220,10 +242,17 @@ onMounted(async () => {
         <ElDescriptionsItem label="操作人"
           >{{ detail.operatorUsername }}（{{ detail.operatorRoleCodes }}）</ElDescriptionsItem
         >
-        <ElDescriptionsItem label="时间">{{ detail.createTime }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="创建时间">{{
+          formatDateTime(detail.createTime)
+        }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="更新时间">{{
+          formatDateTime(detail.updateTime)
+        }}</ElDescriptionsItem>
         <ElDescriptionsItem label="模块">{{ moduleDescription(detail.module) }}</ElDescriptionsItem>
         <ElDescriptionsItem label="动作">{{ actionDescription(detail.action) }}</ElDescriptionsItem>
-        <ElDescriptionsItem label="目标类型">{{ targetDescription(detail.targetType) }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="目标类型">{{
+          targetDescription(detail.targetType)
+        }}</ElDescriptionsItem>
         <ElDescriptionsItem label="目标ID">{{ detail.targetId || '无' }}</ElDescriptionsItem>
         <ElDescriptionsItem label="请求编号">{{ detail.requestId }}</ElDescriptionsItem>
         <ElDescriptionsItem label="请求路径" :span="2">{{ detail.uri || '无' }}</ElDescriptionsItem>

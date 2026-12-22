@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -179,7 +180,19 @@ onMounted(load)
             }}</ElTag></template
           ></ElTableColumn
         >
-        <ElTableColumn label="操作" width="180"
+        <ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn label="操作" width="180" fixed="right"
           ><template #default="{ row }"
             ><ElButton link type="primary" :disabled="saving" @click="open(row as Category)"
               >编辑</ElButton

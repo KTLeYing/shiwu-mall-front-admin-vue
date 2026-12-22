@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -133,12 +134,26 @@ onMounted(load)
           label="权限编码"
           min-width="230"
         /><ElTableColumn label="模块" width="140"
-          ><template #default="{ row }">{{ moduleDescription(row.module) }}</template></ElTableColumn
-        ><ElTableColumn
-          prop="description"
-          label="说明"
-          min-width="240"
-        /><ElTableColumn v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')" label="操作" width="90"
+          ><template #default="{ row }">{{
+            moduleDescription(row.module)
+          }}</template></ElTableColumn
+        ><ElTableColumn prop="description" label="说明" min-width="240" /><ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')"
+          label="操作"
+          width="90"
+          fixed="right"
           ><template #default="{ row }"
             ><ElButton link type="primary" @click="openEditor(asPermission(row))"
               >编辑</ElButton
@@ -149,13 +164,23 @@ onMounted(load)
     </article>
     <ElDialog v-model="dialogVisible" :title="editing ? '编辑权限' : '新增权限'" width="500px"
       ><ElForm label-width="90px"
-      ><ElFormItem label="权限编码" required :error="submitted && !form.code.trim() ? '权限编码不能为空' : ''"
+        ><ElFormItem
+          label="权限编码"
+          required
+          :error="submitted && !form.code.trim() ? '权限编码不能为空' : ''"
           ><ElInput
             v-model="form.code"
             :disabled="Boolean(editing)"
             placeholder="例如 content:article:read" /></ElFormItem
-        ><ElFormItem label="权限名称" required :error="submitted && !form.name.trim() ? '权限名称不能为空' : ''"><ElInput v-model="form.name" /></ElFormItem
-        ><ElFormItem label="所属模块" required :error="submitted && !form.module.trim() ? '所属模块不能为空' : ''"
+        ><ElFormItem
+          label="权限名称"
+          required
+          :error="submitted && !form.name.trim() ? '权限名称不能为空' : ''"
+          ><ElInput v-model="form.name" /></ElFormItem
+        ><ElFormItem
+          label="所属模块"
+          required
+          :error="submitted && !form.module.trim() ? '所属模块不能为空' : ''"
           ><ElSelect v-model="form.module" style="width: 100%" placeholder="请选择业务模块">
             <ElOption
               v-for="item in options?.modules ?? []"
@@ -164,10 +189,12 @@ onMounted(load)
               :label="item.desc + '（' + item.code + '）'"
             />
           </ElSelect>
-          <ElTooltip content="模块编码由后端枚举统一维护，新增模块需要先扩展后端枚举" placement="top">
+          <ElTooltip
+            content="模块编码由后端枚举统一维护，新增模块需要先扩展后端枚举"
+            placement="top"
+          >
             <span class="help-mark" aria-label="模块说明">?</span>
-          </ElTooltip>
-        </ElFormItem
+          </ElTooltip> </ElFormItem
         ><ElFormItem label="权限描述"
           ><ElInput v-model="form.description" type="textarea" /></ElFormItem></ElForm
       ><template #footer

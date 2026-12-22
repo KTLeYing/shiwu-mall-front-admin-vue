@@ -1,7 +1,9 @@
+import type { RecordTimestamps } from './common'
+
 /**
  * 分类、商品和图片的接口模型，金额统一为整数分
  */
-export interface Category {
+export interface Category extends RecordTimestamps {
   id: string
   parentId: string
   name: string
@@ -15,7 +17,7 @@ export interface ProductImage {
   url: string
 }
 
-export interface Product {
+export interface Product extends RecordTimestamps {
   id: string
   categoryId: string
   categoryName: string
@@ -42,7 +44,7 @@ export interface ProductPage {
   pageSize: number
 }
 
-export interface Banner {
+export interface Banner extends RecordTimestamps {
   id: string
   title: string
   imageId: string

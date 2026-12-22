@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -194,8 +195,7 @@ onMounted(async () => {
                 ><template #error>暂无图片</template></ElImage
               >
               <div>
-                <strong>{{ row.name }}</strong
-                ><small>{{ row.subtitle }}</small>
+                <strong>{{ row.name }}</strong><small>{{ row.subtitle }}</small>
               </div>
             </div></template
           ></ElTableColumn
@@ -217,6 +217,18 @@ onMounted(async () => {
             row.recommended === 1 ? '推荐' : '—'
           }}</template></ElTableColumn
         >
+        <ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
         <ElTableColumn label="操作" min-width="210" fixed="right"
           ><template #default="{ row }"
             ><template v-if="auth.can('product:write')">

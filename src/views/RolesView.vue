@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTableTime } from '@/utils/date-time'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
@@ -189,6 +190,18 @@ onMounted(load)
         >
         <ElTableColumn prop="sortOrder" label="排序" width="80" />
         <ElTableColumn
+          prop="createTime"
+          label="创建时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
+          prop="updateTime"
+          label="更新时间"
+          width="180"
+          :formatter="formatTableTime"
+        />
+        <ElTableColumn
           v-if="auth.user?.roleCodes.includes('SUPER_ADMIN')"
           label="操作"
           width="190"
@@ -210,13 +223,19 @@ onMounted(load)
 
     <ElDialog v-model="dialogVisible" :title="editingRole ? '编辑角色' : '新增角色'" width="480px">
       <ElForm label-width="92px">
-        <ElFormItem label="角色编码" required :error="submitted && !roleForm.code.trim() ? '角色编码不能为空' : ''"
+        <ElFormItem
+          label="角色编码"
+          required
+          :error="submitted && !roleForm.code.trim() ? '角色编码不能为空' : ''"
           ><ElInput
             v-model="roleForm.code"
             :disabled="Boolean(editingRole)"
             placeholder="例如 CONTENT_EDITOR"
         /></ElFormItem>
-        <ElFormItem label="角色名称" required :error="submitted && !roleForm.name.trim() ? '角色名称不能为空' : ''"
+        <ElFormItem
+          label="角色名称"
+          required
+          :error="submitted && !roleForm.name.trim() ? '角色名称不能为空' : ''"
           ><ElInput v-model="roleForm.name" placeholder="请输入角色名称"
         /></ElFormItem>
         <ElFormItem label="状态"
@@ -224,8 +243,7 @@ onMounted(load)
             ><ElOption :value="1" label="启用" /><ElOption :value="0" label="禁用" /></ElSelect
         ></ElFormItem>
         <ElFormItem label="排序值"
-          ><ElInputNumber v-model="roleForm.sortOrder" :min="0"
-        />
+          ><ElInputNumber v-model="roleForm.sortOrder" :min="0" />
           <ElTooltip content="数值越小越靠前，用于角色列表展示排序" placement="top">
             <span class="help-mark" aria-label="排序值说明">?</span>
           </ElTooltip>
