@@ -207,6 +207,29 @@ input {
   gap: 16px;
   margin-bottom: 30px;
 }
+.page-stack {
+  display: grid;
+  gap: 22px;
+}
+.page-stack .page-heading {
+  margin-bottom: 0;
+}
+.filter-surface {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.page-description {
+  color: #7b877e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.page-stack .eyebrow {
+  color: #7a8c7c;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
 .page-heading h1 {
   margin: 10px 0;
   color: #263b32;

@@ -10,6 +10,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         {
+          path: 'orders',
+          name: 'orders',
+          component: () => import('@/views/OrdersView.vue'),
+          meta: { title: '订单管理', permission: 'order:read' },
+        },
+        {
+          path: 'inventory',
+          name: 'inventory',
+          component: () => import('@/views/InventoryView.vue'),
+          meta: { title: '库存管理', permission: 'inventory:read' },
+        },
+        {
           path: 'products',
           name: 'products',
           component: () => import('@/views/ProductsView.vue'),

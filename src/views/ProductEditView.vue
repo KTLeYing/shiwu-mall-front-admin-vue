@@ -213,7 +213,7 @@ onMounted(load)
               ><template #prefix>¥</template></ElInput
             ></ElFormItem
           >
-          <ElFormItem label="库存数量" prop="stock"
+          <ElFormItem label="可用库存" prop="stock"
             ><ElInputNumber
               v-model="form.stock"
               :min="0"
@@ -222,7 +222,9 @@ onMounted(load)
               controls-position="right"
           /></ElFormItem>
         </div>
-        <p class="muted">当前采用默认规格，库存为可售数量</p>
+        <p class="muted">
+          当前采用默认规格，此处为可售数量，不含订单已预占的库存；日常盘点请使用库存管理记录调整原因
+        </p>
       </article>
       <article class="surface editor-section">
         <h2>商品详情 <span>04</span></h2>
