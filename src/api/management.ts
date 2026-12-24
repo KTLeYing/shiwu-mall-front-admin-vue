@@ -402,6 +402,17 @@ export const roleNames: Record<string, string> = {
   SUPER_ADMIN: '超级管理员',
 }
 export const permissionNames: Record<string, string> = {
+  'coupon:read': '查看优惠券',
+  'coupon:write': '维护优惠券',
+  'coupon:grant': '发放优惠券',
+  'refund:read': '查看售后退款',
+  'refund:review': '审核退款',
+  'member:read': '查看商城会员',
+  'member:status': '启停商城会员',
+  'order:read': '查看订单',
+  'order:ship': '订单发货',
+  'inventory:read': '查看库存',
+  'inventory:write': '调整库存',
   'product:read': '查看商品',
   'product:write': '维护商品',
   'product:category': '管理商品分类',

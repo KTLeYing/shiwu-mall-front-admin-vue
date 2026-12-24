@@ -211,7 +211,13 @@ onMounted(async () => {
           min-width="190"
         /><ElTableColumn label="状态" width="110"
           ><template #default="{ row }"
-            ><ElTag>{{ row.statusDesc }}</ElTag></template
+            ><ElTag>{{
+              row.refundStatus === 'REFUNDED'
+                ? '已退款'
+                : row.refundStatus === 'PENDING'
+                  ? '退款审核中'
+                  : row.statusDesc
+            }}</ElTag></template
           ></ElTableColumn
         ><ElTableColumn label="订单金额" width="120"
           ><template #default="{ row }">¥ {{ formatMoney(row.payAmount) }}</template></ElTableColumn
@@ -229,7 +235,11 @@ onMounted(async () => {
           ><template #default="{ row }"
             ><ElButton link type="primary" @click="open(row as Order)">查看详情</ElButton
             ><ElButton
-              v-if="auth.can('order:ship') && row.status === 'PENDING_SHIPMENT'"
+              v-if="
+                auth.can('order:ship') &&
+                row.status === 'PENDING_SHIPMENT' &&
+                !['PENDING', 'REFUNDED'].includes(row.refundStatus ?? '')
+              "
               link
               type="primary"
               :disabled="shipmentBusy"
@@ -255,17 +265,28 @@ onMounted(async () => {
         <template v-if="detail"
           ><ElDescriptions :column="2" border
             ><ElDescriptionsItem label="订单编号" :span="2">{{ detail.orderNo }}</ElDescriptionsItem
-            ><ElDescriptionsItem label="状态">{{ detail.statusDesc }}</ElDescriptionsItem
+            ><ElDescriptionsItem label="状态">{{
+              detail.refundStatus === 'REFUNDED'
+                ? '已退款'
+                : detail.refundStatus === 'PENDING'
+                  ? '退款审核中'
+                  : detail.statusDesc
+            }}</ElDescriptionsItem
             ><ElDescriptionsItem label="会员编号">{{ detail.memberId }}</ElDescriptionsItem
             ><ElDescriptionsItem label="收货人">{{ detail.recipient }}</ElDescriptionsItem
             ><ElDescriptionsItem label="手机号码">{{ detail.phone }}</ElDescriptionsItem
             ><ElDescriptionsItem label="收货地址" :span="2">{{
               detail.addressText
             }}</ElDescriptionsItem
-            ><ElDescriptionsItem label="订单金额"
+            ><ElDescriptionsItem label="实付 / 应付金额"
               >¥ {{ formatMoney(detail.payAmount) }}</ElDescriptionsItem
             ><ElDescriptionsItem label="运费"
               >¥ {{ formatMoney(detail.shippingAmount) }}</ElDescriptionsItem
+            ><ElDescriptionsItem label="商品总金额"
+              >¥ {{ formatMoney(detail.totalAmount) }}</ElDescriptionsItem
+            ><ElDescriptionsItem label="优惠券减免"
+              >{{ detail.couponName || '未使用优惠券' }} · ¥
+              {{ formatMoney(detail.discountAmount ?? 0) }}</ElDescriptionsItem
             ><ElDescriptionsItem label="创建时间">{{
               formatDateTime(detail.createTime)
             }}</ElDescriptionsItem

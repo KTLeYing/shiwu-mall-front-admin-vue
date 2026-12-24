@@ -10,6 +10,24 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         {
+          path: 'coupons',
+          name: 'coupons',
+          component: () => import('@/views/CouponsView.vue'),
+          meta: { title: '优惠券管理', permission: 'coupon:read' },
+        },
+        {
+          path: 'refunds',
+          name: 'refunds',
+          component: () => import('@/views/RefundsView.vue'),
+          meta: { title: '售后退款', permission: 'refund:read' },
+        },
+        {
+          path: 'members',
+          name: 'members',
+          component: () => import('@/views/MembersView.vue'),
+          meta: { title: '商城会员', permission: 'member:read' },
+        },
+        {
           path: 'orders',
           name: 'orders',
           component: () => import('@/views/OrdersView.vue'),

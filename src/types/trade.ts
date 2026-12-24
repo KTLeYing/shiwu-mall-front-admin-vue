@@ -12,6 +12,11 @@ export interface OrderLine {
 }
 
 export interface Order extends RecordTimestamps {
+  couponId?: string | null
+  couponName?: string | null
+  discountAmount?: number
+  refundStatus?: string | null
+  refundStatusDesc?: string | null
   id: string
   orderNo: string
   memberId: string

@@ -13,6 +13,9 @@ export const routePermissions: Record<
   string,
   { path: string; permission: string; superAdminOnly?: boolean }
 > = {
+  coupons: { path: '/coupons', permission: 'coupon:read' },
+  refunds: { path: '/refunds', permission: 'refund:read' },
+  members: { path: '/members', permission: 'member:read' },
   orders: { path: '/orders', permission: 'order:read' },
   inventory: { path: '/inventory', permission: 'inventory:read' },
   products: { path: '/products', permission: 'product:read' },
