@@ -209,6 +209,8 @@ input {
 }
 .page-stack {
   display: grid;
+  /* 让宽表格在内容列内收缩，由表格自身处理横向滚动 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 .page-stack .page-heading {

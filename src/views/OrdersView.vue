@@ -167,7 +167,7 @@ onMounted(async () => {
       </div>
     </header>
     <article class="surface filter-surface">
-      <ElForm inline @submit.prevent="search"
+      <ElForm class="order-filter-form" inline @submit.prevent="search"
         ><ElFormItem label="订单编号"
           ><ElInput
             v-model="filters.orderNo"
@@ -181,7 +181,11 @@ onMounted(async () => {
             clearable
             @keyup.enter="search" /></ElFormItem
         ><ElFormItem label="订单状态"
-          ><ElSelect v-model="filters.status" placeholder="全部状态" clearable style="width: 160px"
+          ><ElSelect
+            v-model="filters.status"
+            placeholder="全部状态"
+            clearable
+            class="order-status-select"
             ><ElOption
               v-for="option in options"
               :key="option.code"
@@ -195,7 +199,7 @@ onMounted(async () => {
             range-separator="至"
             start-placeholder="开始时间"
             end-placeholder="结束时间"
-            style="max-width: 360px" /></ElFormItem
+            class="order-date-range" /></ElFormItem
         ><ElFormItem
           ><ElButton type="primary" :loading="loading" @click="search">查询</ElButton
           ><ElButton :disabled="loading" @click="reset">重置</ElButton></ElFormItem
@@ -374,3 +378,37 @@ onMounted(async () => {
     >
   </section>
 </template>
+
+<style scoped>
+.order-filter-form {
+  width: 100%;
+  min-width: 0;
+}
+.order-status-select {
+  width: 160px;
+  max-width: 100%;
+}
+.order-date-range {
+  width: 360px;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .order-filter-form :deep(.el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-right: 0;
+  }
+  .order-filter-form :deep(.el-form-item__label) {
+    justify-content: flex-start;
+  }
+  .order-filter-form :deep(.el-form-item__content) {
+    min-width: 0;
+  }
+  .order-status-select,
+  .order-date-range {
+    width: 100%;
+    min-width: 0;
+  }
+}
+</style>
