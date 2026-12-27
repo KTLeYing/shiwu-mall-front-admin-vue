@@ -33,7 +33,7 @@ const detailVisible = ref(false)
 const detail = ref<AdminAuditLog | null>(null)
 const options = ref<AdminOptions | null>(null)
 const page = ref(1)
-const filters = reactive({ module: '', action: [] as string[], operatorUsername: '' })
+const filters = reactive({ module: '', action: [] as string[], operatorUsername: '', uri: '' })
 
 /**
  * 将表格行转换为审计日志模型
@@ -53,6 +53,7 @@ async function load() {
       module: (filters.module ?? '').trim() || undefined,
       actions: filters.action?.length > 0 ? filters.action : undefined,
       operatorUsername: (filters.operatorUsername ?? '').trim() || undefined,
+      uri: (filters.uri ?? '').trim() || undefined,
     })
   } catch (error: unknown) {
     ElMessage.error(getRequestErrorMessage(error))
@@ -76,6 +77,7 @@ function resetSearch() {
   filters.module = ''
   filters.action = []
   filters.operatorUsername = ''
+  filters.uri = ''
   search()
 }
 
@@ -135,7 +137,7 @@ onMounted(async () => {
       <div>
         <span class="section-eyebrow">OPERATION AUDIT</span>
         <h1>操作审计</h1>
-        <p class="muted">查看后台业务操作记录，支持按模块、动作和操作人筛选</p>
+        <p class="muted">查看后台业务操作记录，支持按模块、动作、操作人和请求路径筛选</p>
       </div>
       <ElButton :loading="busy" @click="load">刷新日志</ElButton>
     </div>
@@ -171,7 +173,16 @@ onMounted(async () => {
         clearable
         style="width: 180px"
       />
-      <ElTooltip content="按模块、动作或操作人筛选审计记录" placement="top">
+      <ElInput
+        v-model="filters.uri"
+        placeholder="请求路径"
+        aria-label="请求路径"
+        clearable
+        :maxlength="256"
+        style="width: 260px"
+        @keyup.enter="search"
+      />
+      <ElTooltip content="支持组合筛选，请求路径按包含匹配，例如 /api/admin/product" placement="top">
         <span class="help-mark" aria-label="筛选说明">?</span>
       </ElTooltip>
       <ElButton type="primary" :loading="busy" @click="search">查询</ElButton>

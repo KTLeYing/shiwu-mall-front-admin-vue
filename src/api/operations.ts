@@ -4,7 +4,12 @@ import type { TradePage, Order } from '@/types/trade'
 import type { RecordTimestamps } from '@/types/common'
 
 export interface Member extends RecordTimestamps {
+  emailMasked?: string
+  phoneMasked?: string
+  genderDesc?: string
+  birthday?: string
   id: string
+  memberNo: string
   username: string
   nickname: string
   status: number
@@ -39,6 +44,8 @@ export function member(value: unknown): value is Member {
   return (
     isObject(value) &&
     typeof value.id === 'string' &&
+    typeof value.memberNo === 'string' &&
+    /^SW[0-9A-F]{16}$/.test(value.memberNo) &&
     typeof value.username === 'string' &&
     typeof value.nickname === 'string' &&
     (value.status === 0 || value.status === 1) &&

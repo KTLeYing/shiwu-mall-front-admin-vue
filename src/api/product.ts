@@ -1,6 +1,14 @@
 import { request } from '@/utils/request'
 import { parseApiResponse } from '@/utils/api-response'
-import type { Category, Product, ProductPage, ProductFilters, Banner } from '@/types/product'
+import type {
+  Category,
+  Product,
+  ProductPage,
+  ProductFilters,
+  Banner,
+  ProductSpecification,
+  ProductSku,
+} from '@/types/product'
 
 /**
  * 校验商品列表项的必要字段
@@ -112,6 +120,8 @@ export async function deleteResource(
  * 保存商品与图片顺序
  */
 export async function saveProduct(input: {
+  specifications?: ProductSpecification[]
+  skus?: ProductSku[]
   id?: string
   categoryId: string
   name: string
@@ -133,6 +143,28 @@ export async function saveProduct(input: {
  */
 export async function changeProductStatus(product: Product, status: string) {
   await request.post('/product/change-status', { id: product.id, status, version: product.version })
+}
+
+/**
+ * 批量上下架并返回逐项业务结果
+ */
+export async function batchProductStatus(products: Product[], status: string) {
+  const result = await request.post<unknown>('/product/batch-status', {
+    status,
+    items: products.map(({ id, version }) => ({ id, version })),
+  })
+  return parseApiResponse(
+    result.data,
+    (value): value is { id: string; code: number; message: string }[] =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          typeof item.id === 'string' &&
+          typeof item.code === 'number' &&
+          typeof item.message === 'string',
+      ),
+    result.status,
+  ).data
 }
 
 /**

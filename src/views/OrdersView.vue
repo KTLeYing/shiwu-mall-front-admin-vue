@@ -21,7 +21,14 @@ import {
   ElDialog,
   type FormInstance,
 } from 'element-plus'
-import { getOrders, getOrder, getOrderOptions, toUtcQueryTime, shipOrder } from '@/api/trade'
+import {
+  getOrders,
+  getOrder,
+  getOrderOptions,
+  toUtcQueryTime,
+  shipOrder,
+  exportOrders,
+} from '@/api/trade'
 import { useAuthStore } from '@/stores/auth'
 import type { Order } from '@/types/trade'
 import type { EnumOption } from '@/api/management'
@@ -42,6 +49,39 @@ const options = ref<EnumOption[]>([])
 const page = ref(1)
 const total = ref(0)
 const loading = ref(false)
+const exporting = ref(false)
+
+/**
+ * 导出当前筛选条件对应的订单，文件内容不写浏览器存储
+ */
+async function downloadOrders() {
+  if (exporting.value) {
+    return
+  }
+  exporting.value = true
+  try {
+    const file = await exportOrders({
+      orderNo: (filters.orderNo ?? '').trim(),
+      memberId: (filters.memberId ?? '').trim(),
+      status: filters.status ?? '',
+      startTime: range.value?.[0] ? toUtcQueryTime(range.value[0]) : '',
+      endTime: range.value?.[1] ? toUtcQueryTime(range.value[1]) : '',
+    })
+    const url = URL.createObjectURL(new Blob([file.content], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.fileName
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    ElMessage.success('订单已导出')
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error))
+  } finally {
+    exporting.value = false
+  }
+}
 const errorMessage = ref('')
 const detail = ref<Order | null>(null)
 const detailVisible = ref(false)
@@ -165,6 +205,12 @@ onMounted(async () => {
         <h1>订单管理</h1>
         <p class="page-description">从下单到收货，清晰追踪每一份期待</p>
       </div>
+      <ElButton
+        v-if="auth.can('order:export') && auth.can('order:read')"
+        :loading="exporting"
+        @click="downloadOrders"
+        >导出订单</ElButton
+      >
     </header>
     <article class="surface filter-surface">
       <ElForm class="order-filter-form" inline @submit.prevent="search"

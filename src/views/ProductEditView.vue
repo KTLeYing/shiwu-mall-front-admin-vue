@@ -17,8 +17,14 @@ import {
   type FormRules,
 } from 'element-plus'
 import ProductImageUploader from '@/components/ProductImageUploader.vue'
+import ProductSkuEditor from '@/components/ProductSkuEditor.vue'
 import { getCategories, getProduct, getProductOptions, saveProduct } from '@/api/product'
-import { formatMoney, type Category, type ProductImage } from '@/types/product'
+import {
+  type Category,
+  type ProductImage,
+  type ProductSku,
+  type ProductSpecification,
+} from '@/types/product'
 import { getRequestErrorMessage } from '@/utils/request'
 
 const route = useRoute()
@@ -28,6 +34,9 @@ const formRef = ref<FormInstance>()
 const categories = ref<Category[]>([])
 const options = ref<{ code: string; desc: string }[]>([])
 const images = ref<ProductImage[]>([])
+const specifications = ref<ProductSpecification[]>([])
+const skus = ref<ProductSku[]>([{ specValues: [], price: 0, stock: 0, status: 1 }])
+const skuEditor = ref<InstanceType<typeof ProductSkuEditor>>()
 const busy = ref(true)
 const saving = ref(false)
 const uploading = ref(false)
@@ -38,8 +47,6 @@ const form = reactive({
   name: '',
   subtitle: '',
   description: '',
-  priceYuan: '',
-  stock: 0,
   status: 'OFF_SALE',
   recommended: 0,
   sortOrder: 0,
@@ -49,35 +56,6 @@ const rules: FormRules = {
   name: [{ required: true, whitespace: true, message: '商品名称必填', trigger: 'blur' }],
   categoryId: [{ required: true, message: '请选择商品分类', trigger: 'change' }],
   description: [{ required: true, whitespace: true, message: '商品详情必填', trigger: 'blur' }],
-  priceYuan: [
-    { required: true, message: '商品售价必填', trigger: 'blur' },
-    {
-      pattern: /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/,
-      message: '请输入最多两位小数的金额',
-      trigger: 'blur',
-    },
-    {
-      validator: (_rule, value: string, callback) => {
-        const cents = Math.round(Number(value) * 100)
-        callback(
-          cents >= 1 && cents <= 1000000000
-            ? undefined
-            : new Error('售价应在 0.01 至 10000000 元之间'),
-        )
-      },
-      trigger: 'blur',
-    },
-  ],
-  stock: [
-    {
-      required: true,
-      type: 'integer',
-      min: 0,
-      max: 1000000000,
-      message: '请输入非负整数库存',
-      trigger: 'change',
-    },
-  ],
 }
 const imageError = ref('')
 onBeforeRouteLeave(() => {
@@ -97,8 +75,27 @@ async function load() {
     ;[categories.value, options.value] = await Promise.all([getCategories(), getProductOptions()])
     if (isEdit.value) {
       const product = await getProduct(String(route.params.id))
-      Object.assign(form, product, { priceYuan: formatMoney(product.price) })
+      Object.assign(form, product)
       images.value = product.images
+      specifications.value = product.specifications ?? []
+      skus.value = product.skus?.length
+        ? product.skus.filter(
+            (sku) =>
+              sku.currentDefinition !== false &&
+              sku.specValues.length === specifications.value.length &&
+              sku.specValues.every((value, index) =>
+                specifications.value[index]?.values.includes(value),
+              ),
+          )
+        : [
+            {
+              id: product.skuId,
+              specValues: [],
+              price: product.price,
+              stock: product.stock,
+              status: 1,
+            },
+          ]
     }
   } catch (error: unknown) {
     errorMessage.value = getRequestErrorMessage(error)
@@ -117,7 +114,8 @@ async function submit() {
   }
   imageError.value =
     images.value.length < 1 || images.value.length > 10 ? '请上传 1 至 10 张商品图片' : ''
-  if (!(await formRef.value?.validate().catch(() => false)) || imageError.value) {
+  const skuValid = skuEditor.value?.validate() ?? false
+  if (!(await formRef.value?.validate().catch(() => false)) || imageError.value || !skuValid) {
     return
   }
   saving.value = true
@@ -128,8 +126,10 @@ async function submit() {
       name: form.name.trim(),
       subtitle: form.subtitle.trim(),
       description: form.description.trim(),
-      price: Math.round(Number(form.priceYuan) * 100),
-      stock: form.stock,
+      price: skus.value[0]?.price ?? 0,
+      stock: skus.value[0]?.stock ?? 0,
+      specifications: specifications.value,
+      skus: skus.value,
       status: form.status,
       recommended: form.recommended,
       sortOrder: form.sortOrder,
@@ -169,6 +169,7 @@ onMounted(load)
       :model="form"
       :rules="rules"
       label-position="top"
+      novalidate
       :disabled="saving"
       @submit.prevent="submit"
     >
@@ -206,25 +207,14 @@ onMounted(load)
         /></ElFormItem>
       </article>
       <article class="surface editor-section">
-        <h2>价格与库存 <span>03</span></h2>
-        <div class="editor-grid">
-          <ElFormItem label="售价（元）" prop="priceYuan"
-            ><ElInput v-model="form.priceYuan" inputmode="decimal" placeholder="0.00"
-              ><template #prefix>¥</template></ElInput
-            ></ElFormItem
-          >
-          <ElFormItem label="可用库存" prop="stock"
-            ><ElInputNumber
-              v-model="form.stock"
-              :min="0"
-              :max="1000000000"
-              :precision="0"
-              controls-position="right"
-          /></ElFormItem>
-        </div>
-        <p class="muted">
-          当前采用默认规格，此处为可售数量，不含订单已预占的库存；日常盘点请使用库存管理记录调整原因
-        </p>
+        <h2>规格、价格与库存 <span>03</span></h2>
+        <ProductSkuEditor
+          ref="skuEditor"
+          v-model:specifications="specifications"
+          v-model:skus="skus"
+          :disabled="saving || busy"
+        />
+        <p class="muted">此处库存不含订单预占，日常盘点请通过库存管理记录调整原因</p>
       </article>
       <article class="surface editor-section">
         <h2>商品详情 <span>04</span></h2>
@@ -287,6 +277,7 @@ onMounted(load)
 
 <style scoped>
 .editor-section {
+  min-width: 0;
   padding: 26px 30px;
   margin-bottom: 18px;
 }

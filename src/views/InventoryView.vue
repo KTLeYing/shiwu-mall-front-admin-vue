@@ -12,9 +12,11 @@ import {
   ElFormItem,
   ElTooltip,
   ElMessage,
+  ElSwitch,
+  ElTag,
   type FormInstance,
 } from 'element-plus'
-import { getInventory, getInventoryLogs, adjustInventory } from '@/api/trade'
+import { getInventory, getInventoryLogs, adjustInventory, saveInventoryWarning } from '@/api/trade'
 import type { Inventory, InventoryLog } from '@/types/trade'
 import { useAuthStore } from '@/stores/auth'
 import { formatTableTime } from '@/utils/date-time'
@@ -22,6 +24,10 @@ import { getRequestErrorMessage } from '@/utils/request'
 
 const auth = useAuthStore()
 const keyword = ref('')
+const lowStockOnly = ref(false)
+const warningVisible = ref(false)
+const warningFormRef = ref<FormInstance>()
+const warningForm = reactive({ threshold: 0, enabled: true })
 const rows = ref<Inventory[]>([])
 const page = ref(1)
 const total = ref(0)
@@ -45,6 +51,7 @@ async function load() {
   try {
     const result = await getInventory({
       keyword: keyword.value.trim(),
+      lowStockOnly: lowStockOnly.value,
       page: page.value,
       pageSize: 20,
     })
@@ -68,6 +75,7 @@ function search() {
 }
 function reset() {
   keyword.value = ''
+  lowStockOnly.value = false
   search()
 }
 function open(row: Inventory) {
@@ -76,6 +84,45 @@ function open(row: Inventory) {
   form.reason = ''
   visible.value = true
   formRef.value?.clearValidate()
+}
+
+/**
+ * 编辑预警配置并携带查询时的版本
+ */
+function openWarning(row: Inventory) {
+  selected.value = row
+  warningForm.threshold = row.warningThreshold
+  warningForm.enabled = row.warningEnabled
+  warningVisible.value = true
+  warningFormRef.value?.clearValidate()
+}
+
+/**
+ * 保存预警阈值，过期配置由后端拒绝
+ */
+async function saveWarning() {
+  if (
+    !selected.value ||
+    busy.value ||
+    !(await warningFormRef.value?.validate().catch(() => false))
+  ) {
+    return
+  }
+  busy.value = true
+  try {
+    await saveInventoryWarning({
+      skuId: selected.value.skuId,
+      version: selected.value.warningVersion,
+      ...warningForm,
+    })
+    warningVisible.value = false
+    ElMessage.success('预警配置已保存')
+    await load()
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error))
+  } finally {
+    busy.value = false
+  }
 }
 async function save() {
   if (!selected.value || busy.value) {
@@ -146,7 +193,8 @@ onMounted(load)
         placeholder="搜索商品名称"
         clearable
         @keyup.enter="search"
-      /><ElButton type="primary" :loading="loading" @click="search">查询</ElButton
+      /><ElSwitch v-model="lowStockOnly" active-text="仅看低库存" />
+      <ElButton type="primary" :loading="loading" @click="search">查询</ElButton
       ><ElButton :disabled="loading" @click="reset">重置</ElButton
       ><ElTooltip content="可用库存可被下单预占；预占库存由订单支付、取消或超时自动处理"
         ><span class="help-mark" aria-label="库存规则">?</span></ElTooltip
@@ -155,14 +203,20 @@ onMounted(load)
     <article class="surface table-surface">
       <ElTable v-loading="loading" :data="rows" row-key="skuId" empty-text="暂无库存数据"
         ><ElTableColumn prop="name" label="商品名称" min-width="230" /><ElTableColumn
-          prop="skuId"
-          label="SKU编号"
-          min-width="190"
-        /><ElTableColumn prop="stock" label="可用库存" width="120" /><ElTableColumn
-          prop="reservedStock"
-          label="预占库存"
+          prop="skuName"
+          label="规格"
+          min-width="160"
+        /><ElTableColumn prop="skuId" label="SKU编号" min-width="190" /><ElTableColumn
+          prop="stock"
+          label="可用库存"
           width="120"
-        /><ElTableColumn
+        /><ElTableColumn prop="reservedStock" label="预占库存" width="120" />
+        <ElTableColumn label="库存预警" width="160">
+          <template #default="{ row }">
+            <ElTag v-if="row.lowStock" type="danger">低库存 ≤ {{ row.warningThreshold }}</ElTag>
+            <span v-else>{{ row.warningEnabled ? `阈值 ${row.warningThreshold}` : '未启用' }}</span>
+          </template> </ElTableColumn
+        ><ElTableColumn
           prop="createTime"
           label="创建时间"
           width="180"
@@ -172,9 +226,16 @@ onMounted(load)
           label="更新时间"
           width="180"
           :formatter="formatTableTime"
-        /><ElTableColumn label="操作" width="180" fixed="right"
+        /><ElTableColumn label="操作" width="260" fixed="right"
           ><template #default="{ row }"
             ><ElButton link type="primary" @click="showLogs(row as Inventory)">流水</ElButton
+            ><ElButton
+              v-if="auth.can('inventory:warning')"
+              link
+              type="primary"
+              :disabled="busy"
+              @click="openWarning(row as Inventory)"
+              >预警配置</ElButton
             ><ElButton
               v-if="auth.can('inventory:write')"
               link
@@ -196,6 +257,45 @@ onMounted(load)
         />
       </div>
     </article>
+    <ElDialog
+      v-model="warningVisible"
+      title="库存预警配置"
+      width="min(480px,95vw)"
+      :show-close="!busy"
+      :close-on-click-modal="!busy"
+    >
+      <p>{{ selected?.name }} · {{ selected?.skuName }}</p>
+      <ElForm ref="warningFormRef" :model="warningForm" label-width="100px" :disabled="busy">
+        <ElFormItem label="启用预警"><ElSwitch v-model="warningForm.enabled" /></ElFormItem>
+        <ElFormItem
+          label="预警阈值"
+          prop="threshold"
+          required
+          :rules="[
+            {
+              type: 'integer',
+              required: true,
+              min: 0,
+              max: 1000000000,
+              message: '请输入0至1000000000的整数',
+              trigger: 'change',
+            },
+          ]"
+        >
+          <ElInputNumber
+            v-model="warningForm.threshold"
+            :min="0"
+            :max="1000000000"
+            :precision="0"
+          />
+        </ElFormItem>
+        <p class="muted">启用后，可用库存小于等于阈值时提示低库存</p>
+      </ElForm>
+      <template #footer
+        ><ElButton :disabled="busy" @click="warningVisible = false">取消</ElButton
+        ><ElButton type="primary" :loading="busy" @click="saveWarning">保存</ElButton></template
+      >
+    </ElDialog>
     <ElDialog
       v-model="visible"
       title="调整可用库存"

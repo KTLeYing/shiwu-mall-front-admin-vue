@@ -17,6 +17,7 @@ import {
   ElMessage,
   ElMessageBox,
   ElAlert,
+  ElDialog,
 } from 'element-plus'
 import {
   getCategories,
@@ -24,6 +25,7 @@ import {
   getProductOptions,
   changeProductStatus,
   deleteResource,
+  batchProductStatus,
 } from '@/api/product'
 import { formatMoney, type Category, type Product } from '@/types/product'
 import { useAuthStore } from '@/stores/auth'
@@ -40,12 +42,18 @@ const page = ref(1)
 const busy = ref(false)
 const acting = ref('')
 const errorMessage = ref('')
+const selectedProducts = ref<Product[]>([])
+const productTable = ref<{ clearSelection: () => void }>()
+const batchResults = ref<{ id: string; code: number; message: string }[]>([])
+const batchVisible = ref(false)
 let generation = 0
 
 /**
  * 加载商品分页并丢弃过期查询结果
  */
 async function load() {
+  selectedProducts.value = []
+  productTable.value?.clearSelection()
   const current = ++generation
   busy.value = true
   errorMessage.value = ''
@@ -53,6 +61,7 @@ async function load() {
     const result = await getProducts({ ...filters, page: page.value, pageSize: 20 })
     if (current === generation) {
       rows.value = result.records
+      selectedProducts.value = []
       total.value = result.total
     }
   } catch (error: unknown) {
@@ -64,6 +73,32 @@ async function load() {
     if (current === generation) {
       busy.value = false
     }
+  }
+}
+
+/**
+ * 批量上下架，部分失败时逐项展示原因
+ */
+async function batchStatus(status: string) {
+  if (acting.value || !selectedProducts.value.length) {
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确定${status === 'ON_SALE' ? '上架' : '下架'}选中的 ${selectedProducts.value.length} 件商品吗？`,
+      '批量操作',
+      { type: 'warning' },
+    )
+    acting.value = 'batch'
+    batchResults.value = await batchProductStatus(selectedProducts.value, status)
+    batchVisible.value = true
+    await load()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(getRequestErrorMessage(error))
+    }
+  } finally {
+    acting.value = ''
   }
 }
 function search() {
@@ -182,12 +217,33 @@ onMounted(async () => {
     </article>
     <ElAlert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" show-icon />
     <article class="surface table-surface">
+      <div v-if="auth.can('product:write')" class="filter-surface">
+        <span>已选 {{ selectedProducts.length }} 件</span>
+        <ElButton
+          :disabled="!selectedProducts.length || !!acting || busy"
+          @click="batchStatus('ON_SALE')"
+          >批量上架</ElButton
+        >
+        <ElButton
+          :disabled="!selectedProducts.length || !!acting || busy"
+          @click="batchStatus('OFF_SALE')"
+          >批量下架</ElButton
+        >
+      </div>
       <ElTable
+        ref="productTable"
         v-loading="busy"
         :data="rows"
         row-key="id"
         empty-text="还没有商品，点击新增商品开始维护"
+        @selection-change="(products: Product[]) => (selectedProducts = products)"
       >
+        <ElTableColumn
+          v-if="auth.can('product:write')"
+          type="selection"
+          width="48"
+          :selectable="() => !acting && !busy"
+        />
         <ElTableColumn label="商品" min-width="270"
           ><template #default="{ row }"
             ><div class="product-cell">
@@ -265,6 +321,23 @@ onMounted(async () => {
         />
       </div>
     </article>
+    <ElDialog v-model="batchVisible" title="批量处理结果" width="min(720px,95vw)">
+      <p>
+        成功 {{ batchResults.filter((item) => item.code === 0).length }} 项，失败
+        {{ batchResults.filter((item) => item.code !== 0).length }} 项
+      </p>
+      <ElTable :data="batchResults" row-key="id"
+        ><ElTableColumn prop="id" label="商品编号" min-width="190" /><ElTableColumn
+          label="结果"
+          width="90"
+          ><template #default="{ row }"
+            ><ElTag :type="row.code === 0 ? 'success' : 'danger'">{{
+              row.code === 0 ? '成功' : '失败'
+            }}</ElTag></template
+          ></ElTableColumn
+        ><ElTableColumn prop="message" label="说明" min-width="230"
+      /></ElTable>
+    </ElDialog>
   </section>
 </template>
 

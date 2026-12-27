@@ -80,6 +80,19 @@ async function page<T>(
 export function getOrders(params: Record<string, unknown>) {
   return page('/order/page', params, order)
 }
+
+/**
+ * 导出当前筛选范围内的订单，业务错误先由统一响应校验处理
+ */
+export async function exportOrders(params: Record<string, unknown>) {
+  const result = await request.get<unknown>('/order/export', { params })
+  return parseApiResponse(
+    result.data,
+    (value): value is { fileName: string; content: string } =>
+      object(value) && typeof value.fileName === 'string' && typeof value.content === 'string',
+    result.status,
+  ).data
+}
 export function getInventory(params: Record<string, unknown>) {
   return page('/inventory/page', params, inventory)
 }
@@ -104,6 +117,18 @@ export async function getOrderOptions(): Promise<EnumOption[]> {
 }
 export async function adjustInventory(skuId: string, quantity: number, reason: string) {
   await request.post('/inventory/adjust', { skuId, quantity, reason })
+}
+
+/**
+ * 按版本保存规格的库存预警配置
+ */
+export async function saveInventoryWarning(input: {
+  skuId: string
+  threshold: number
+  enabled: boolean
+  version: number
+}) {
+  await request.post('/inventory/warning/save', input)
 }
 
 export async function shipOrder(id: string, carrier: string, trackingNo: string) {

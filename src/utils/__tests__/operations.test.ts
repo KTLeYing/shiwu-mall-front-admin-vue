@@ -5,6 +5,7 @@ import { request } from '@/utils/request'
 
 const row = {
   id: '2135433656244531201',
+  memberNo: 'SW0123456789ABCDEF',
   username: 'member',
   nickname: '会员',
   status: 1,

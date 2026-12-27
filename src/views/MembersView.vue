@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
       <ElInput
         v-model="query.keyword"
         clearable
-        placeholder="用户名 / 昵称"
+        placeholder="会员编号 / 用户名 / 昵称"
         maxlength="64"
         style="width: 230px"
         @keyup.enter="search"
@@ -195,11 +195,13 @@ onBeforeUnmount(() => {
         :data="data?.records ?? []"
         row-key="id"
         empty-text="暂无符合条件的会员"
-        ><ElTableColumn prop="nickname" label="会员昵称" min-width="140" /><ElTableColumn
-          prop="username"
-          label="用户名"
-          min-width="150"
-        /><ElTableColumn label="状态" width="90"
+        ><ElTableColumn prop="memberNo" label="会员编号" min-width="205" /><ElTableColumn
+          prop="nickname"
+          label="会员昵称"
+          min-width="140"
+        /><ElTableColumn prop="username" label="用户名" min-width="150" /><ElTableColumn
+          label="状态"
+          width="90"
           ><template #default="{ row }"
             ><ElTag :type="row.status === 1 ? 'success' : 'danger'">{{
               row.statusDesc
@@ -244,10 +246,18 @@ onBeforeUnmount(() => {
     <ElDrawer v-model="visible" title="会员详情" size="min(850px, 94vw)" @close="closeDetails"
       ><template v-if="detail"
         ><ElDescriptions :column="2" border
-          ><ElDescriptionsItem label="会员ID">{{ detail.id }}</ElDescriptionsItem
+          ><ElDescriptionsItem label="会员编号">{{ detail.memberNo }}</ElDescriptionsItem
           ><ElDescriptionsItem label="昵称">{{ detail.nickname }}</ElDescriptionsItem
           ><ElDescriptionsItem label="用户名">{{ detail.username }}</ElDescriptionsItem
           ><ElDescriptionsItem label="状态">{{ detail.statusDesc }}</ElDescriptionsItem
+          ><ElDescriptionsItem label="邮箱">{{ detail.emailMasked || '未填写' }}</ElDescriptionsItem
+          ><ElDescriptionsItem label="手机号">{{
+            detail.phoneMasked || '未填写'
+          }}</ElDescriptionsItem
+          ><ElDescriptionsItem label="性别">{{ detail.genderDesc || '未填写' }}</ElDescriptionsItem
+          ><ElDescriptionsItem label="出生日期">{{
+            detail.birthday || '未填写'
+          }}</ElDescriptionsItem
           ><ElDescriptionsItem label="订单数">{{ detail.orderCount }}</ElDescriptionsItem
           ><ElDescriptionsItem label="支付金额"
             >¥ {{ formatMoney(detail.paidAmount) }}</ElDescriptionsItem

@@ -13,6 +13,8 @@ export const routePermissions: Record<
   string,
   { path: string; permission: string; superAdminOnly?: boolean }
 > = {
+  notifications: { path: '/notifications', permission: 'notification:read' },
+  reviews: { path: '/reviews', permission: 'review:read' },
   coupons: { path: '/coupons', permission: 'coupon:read' },
   refunds: { path: '/refunds', permission: 'refund:read' },
   members: { path: '/members', permission: 'member:read' },

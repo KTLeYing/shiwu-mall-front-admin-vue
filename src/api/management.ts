@@ -304,7 +304,7 @@ export async function getAdminOptions(): Promise<AdminOptions> {
 export async function getAuditLogs(
   page = 1,
   pageSize = 20,
-  filters: { module?: string; actions?: string[]; operatorUsername?: string } = {},
+  filters: { module?: string; actions?: string[]; operatorUsername?: string; uri?: string } = {},
 ) {
   const response = await request.get<unknown>('/audit/page', {
     params: { page, pageSize, ...filters },

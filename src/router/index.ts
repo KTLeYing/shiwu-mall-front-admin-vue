@@ -10,6 +10,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         {
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/views/NotificationsView.vue'),
+          meta: { title: '消息通知', permission: 'notification:read' },
+        },
+        {
+          path: 'reviews',
+          name: 'reviews',
+          component: () => import('@/views/ReviewsView.vue'),
+          meta: { title: '商品评价', permission: 'review:read' },
+        },
+        {
           path: 'coupons',
           name: 'coupons',
           component: () => import('@/views/CouponsView.vue'),

@@ -1,6 +1,7 @@
 import type { RecordTimestamps } from './common'
 
 export interface OrderLine {
+  skuName?: string
   id: string
   productId: string
   skuId: string
@@ -53,6 +54,11 @@ export interface TradePage<T> {
 }
 
 export interface Inventory extends RecordTimestamps {
+  warningThreshold: number
+  warningEnabled: boolean
+  warningVersion: number
+  lowStock: boolean
+  skuName?: string
   skuId: string
   productId: string
   name: string
