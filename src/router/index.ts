@@ -10,6 +10,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         {
+          path: 'topics',
+          name: 'topics',
+          component: () => import('@/views/TopicsView.vue'),
+          meta: { title: '专题管理', permission: 'operations:topic:read' },
+        },
+        {
+          path: 'search-hot-keywords',
+          name: 'search-hot-keywords',
+          component: () => import('@/views/HotKeywordsView.vue'),
+          meta: { title: '热门搜索', permission: 'search:read' },
+        },
+        {
           path: 'notifications',
           name: 'notifications',
           component: () => import('@/views/NotificationsView.vue'),

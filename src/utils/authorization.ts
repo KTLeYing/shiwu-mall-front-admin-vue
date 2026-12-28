@@ -13,6 +13,8 @@ export const routePermissions: Record<
   string,
   { path: string; permission: string; superAdminOnly?: boolean }
 > = {
+  'search-hot-keywords': { path: '/search-hot-keywords', permission: 'search:read' },
+  topics: { path: '/topics', permission: 'operations:topic:read' },
   notifications: { path: '/notifications', permission: 'notification:read' },
   reviews: { path: '/reviews', permission: 'review:read' },
   coupons: { path: '/coupons', permission: 'coupon:read' },

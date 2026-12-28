@@ -2,6 +2,35 @@ import { describe, expect, it } from 'vitest'
 import { filterMenuTree, findMenuTrail, hasPermission, isMenuActive } from '@/utils/authorization'
 
 describe('管理员权限与菜单', () => {
+  it('搜索与专题按独立权限展示在商品目录，并使用已登记的站内路径', () => {
+    const menus = [
+      {
+        id: 'product-group',
+        name: '商品模块',
+        routeName: 'product-group',
+        routePath: '',
+        children: [
+          {
+            id: 'search-hot-keywords',
+            name: '搜索热词',
+            routeName: 'search-hot-keywords',
+            routePath: '/search-hot-keywords',
+          },
+          { id: 'topics', name: '首页专题', routeName: 'topics', routePath: '/topics' },
+        ],
+      },
+    ]
+    expect(filterMenuTree(menus, ['search:read'])[0]?.children?.map((item) => item.id)).toEqual([
+      'search-hot-keywords',
+    ])
+    expect(
+      filterMenuTree(menus, ['operations:topic:read'])[0]?.children?.map((item) => item.id),
+    ).toEqual(['topics'])
+    expect(filterMenuTree(menus, ['search:write', 'operations:topic:write'])).toEqual([])
+    expect(
+      filterMenuTree(menus, ['search:read', 'operations:topic:read'], true)[0]?.children,
+    ).toHaveLength(2)
+  })
   it('权限必须精确匹配，不信任角色名或通配符', () => {
     expect(hasPermission(['admin:user:read'], 'admin:user:status')).toBe(false)
     expect(hasPermission(['*', 'SUPER_ADMIN'], 'admin:user:status')).toBe(false)

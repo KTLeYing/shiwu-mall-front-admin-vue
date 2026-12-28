@@ -7,8 +7,13 @@ import { validateImageSelection } from '@/utils/product-image'
 import type { ProductImage } from '@/types/product'
 
 const props = withDefaults(
-  defineProps<{ modelValue: ProductImage[]; limit?: number; disabled?: boolean }>(),
-  { limit: 10, disabled: false },
+  defineProps<{
+    modelValue: ProductImage[]
+    limit?: number
+    disabled?: boolean
+    uploadPath?: string
+  }>(),
+  { limit: 10, disabled: false, uploadPath: '/product/image/upload' },
 )
 const emit = defineEmits<{ 'update:modelValue': [ProductImage[]]; busy: [boolean] }>()
 const input = ref<HTMLInputElement>()
@@ -42,7 +47,7 @@ async function selectFiles(event: Event) {
       }
       const data = new FormData()
       data.append('file', file)
-      const result = await request.post<unknown>('/product/image/upload', data, { timeout: 60_000 })
+      const result = await request.post<unknown>(props.uploadPath, data, { timeout: 60_000 })
       const image = parseApiResponse(
         result.data,
         (value): value is ProductImage =>
