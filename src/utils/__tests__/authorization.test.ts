@@ -2,21 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { filterMenuTree, findMenuTrail, hasPermission, isMenuActive } from '@/utils/authorization'
 
 describe('管理员权限与菜单', () => {
-  it('搜索与专题按独立权限展示在商品目录，并使用已登记的站内路径', () => {
+  it('首页专题与搜索热词按独立权限展示在运营目录，并保留后台顺序', () => {
     const menus = [
       {
-        id: 'product-group',
-        name: '商品模块',
-        routeName: 'product-group',
+        id: 'operations-group',
+        name: '运营模块',
+        routeName: 'operations-group',
         routePath: '',
         children: [
+          { id: 'banners', name: '首页运营', routeName: 'banners', routePath: '/banners' },
+          { id: 'topics', name: '首页专题', routeName: 'topics', routePath: '/topics' },
           {
             id: 'search-hot-keywords',
             name: '搜索热词',
             routeName: 'search-hot-keywords',
             routePath: '/search-hot-keywords',
           },
-          { id: 'topics', name: '首页专题', routeName: 'topics', routePath: '/topics' },
         ],
       },
     ]
@@ -28,8 +29,9 @@ describe('管理员权限与菜单', () => {
     ).toEqual(['topics'])
     expect(filterMenuTree(menus, ['search:write', 'operations:topic:write'])).toEqual([])
     expect(
-      filterMenuTree(menus, ['search:read', 'operations:topic:read'], true)[0]?.children,
-    ).toHaveLength(2)
+      filterMenuTree(menus, ['search:read', 'operations:topic:read', 'product:home'], true)[0]
+        ?.children?.map((item) => item.id),
+    ).toEqual(['banners', 'topics', 'search-hot-keywords'])
   })
   it('权限必须精确匹配，不信任角色名或通配符', () => {
     expect(hasPermission(['admin:user:read'], 'admin:user:status')).toBe(false)
